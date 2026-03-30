@@ -1,0 +1,183 @@
+spark-pos/
+├─ app.json                     # Expo app configuration
+├─ package.json                 # Dependencies and scripts
+├─ tsconfig.json                # TypeScript config
+├─ babel.config.js              # Babel config for RN/Expo
+├─ metro.config.js              # Metro bundler config
+├─ .env                         # Runtime environment variables
+├─ .env.example                 # Documented env vars
+├─ README.md                    # Project documentation
+
+├─ app/                         # Expo Router screens only (NO business logic)
+│  ├─ _layout.tsx               # App root; mounts BootProvider + global providers
+│  ├─ index.tsx                 # Entry route; redirects after boot completes
+│  │
+│  ├─ (auth)/                   # Authentication flows
+│  │  ├─ login.tsx              # Employee login screen
+│  │  └─ pin.tsx                # Employee PIN entry
+│  │
+│  ├─ (pos)/                    # Main POS UI
+│  │  ├─ home.tsx               # POS home (menu, categories)
+│  │  ├─ checkout.tsx           # Checkout / payment screen
+│  │  ├─ payments.tsx           # Payment handling UI
+│  │  ├─ refunds.tsx            # Refund workflow
+│  │  ├─ devices.tsx            # Device/printer status UI
+│  │  └─ settings.tsx           # Store-level settings
+│  │
+│  └─ (kitchen)/                # Optional KDS mode in same app
+│     └─ kds.tsx                # Kitchen display screen
+
+├─ src/                         # All real logic lives here
+│
+│  ├─ boot/                     # App startup orchestration
+│  │  ├─ BootProvider.tsx       # React provider exposing boot state
+│  │  ├─ boot.ts                # Runs startup steps in order
+│  │  ├─ bootState.ts           # Boot state model (ready, syncing, error)
+│  │  └─ bootSteps/             # Individual boot steps
+│  │     ├─ initDb.step.ts      # Initialize WatermelonDB
+│  │     ├─ loadCache.step.ts   # Load cached menu into memory
+│  │     ├─ startMenuSync.step.ts # Start menu sync routines
+│  │     ├─ startRealtime.step.ts # Subscribe to Supabase realtime
+│  │     └─ warmupPrinters.step.ts # Detect / warm up printers
+│
+│  ├─ config/                   # Static app configuration
+│  │  ├─ env.ts                 # Typed env loader (Zod)
+│  │  ├─ constants.ts           # Timeouts, intervals, limits
+│  │  └─ featureFlags.ts        # Enable/disable features per build
+│
+│  ├─ core/                     # Cross-cutting infrastructure
+│  │  ├─ logging/
+│  │  │  └─ logger.ts           # Central logging abstraction
+│  │  ├─ errors/
+│  │  │  ├─ AppError.ts         # Custom error type
+│  │  │  └─ errorBoundary.tsx   # Global React error boundary
+│  │  ├─ telemetry/
+│  │  │  └─ sentry.ts           # Sentry initialization + helpers
+│  │  └─ time/
+│  │     └─ clock.ts            # Time helpers (now(), monotonic, etc.)
+│
+│  ├─ clients/                  # External system clients
+│  │  ├─ supabase/
+│  │  │  ├─ client.ts           # Supabase client initialization
+│  │  │  ├─ auth.ts             # Supabase auth/session handling
+│  │  │  └─ realtime.ts         # Supabase realtime helpers
+│  │  ├─ stripe/
+│  │  │  └─ terminal.ts         # Stripe Terminal wrapper
+│  │  └─ printers/
+│  │     ├─ escpos.ts           # ESC/POS printer driver
+│  │     └─ templates/
+│  │        ├─ receipt.ts       # Customer receipt template
+│  │        └─ kitchenTicket.ts # Kitchen ticket template
+│
+│  ├─ data/                     # Local persistence layer
+│  │  ├─ db/
+│  │  │  └─ watermelon/
+│  │  │     ├─ database.ts      # WatermelonDB initialization
+│  │  │     ├─ schema.ts        # DB schema definitions
+│  │  │     ├─ migrations/      # DB migrations
+│  │  │     │  ├─ 001_init.ts   # Initial schema
+│  │  │     │  └─ 002_menu_versioning.ts # Menu version support
+│  │  │     └─ models/          # WatermelonDB models
+│  │  │        ├─ MenuCategory.ts
+│  │  │        ├─ MenuItem.ts
+│  │  │        ├─ ModifierSet.ts
+│  │  │        ├─ Modifier.ts
+│  │  │        ├─ MenuSnapshot.ts
+│  │  │        ├─ Order.ts
+│  │  │        ├─ OrderItem.ts
+│  │  │        ├─ Payment.ts
+│  │  │        └─ Device.ts
+│  │  │
+│  │  └─ repositories/          # Canonical read/write access to DB
+│  │     ├─ menuRepo.ts         # Menu queries and mutations
+│  │     ├─ orderRepo.ts        # Order persistence
+│  │     ├─ deviceRepo.ts       # Device/printer persistence
+│  │     └─ paymentRepo.ts      # Payment records
+│
+│  ├─ sync/                     # All sync logic (cloud ↔ device)
+│  │  ├─ menu/
+│  │  │  ├─ menuSync.ts         # Orchestrates menu sync
+│  │  │  ├─ menuPull.ts         # Pulls changed rows from Supabase
+│  │  │  ├─ menuApply.ts        # Atomic DB transaction apply
+│  │  │  ├─ menuSnapshot.ts     # Snapshot/version comparison logic
+│  │  │  ├─ realtimeSubscriber.ts # Handles realtime events
+│  │  │  ├─ poller.ts           # Periodic snapshot polling
+│  │  │  └─ types.ts            # Menu sync types
+│  │  │
+│  │  ├─ orders/
+│  │  │  ├─ orderOutbox.ts      # Offline order queue
+│  │  │  ├─ orderSync.ts        # Push orders to Supabase
+│  │  │  └─ idempotency.ts      # Prevent duplicate order writes
+│  │  │
+│  │  └─ network/
+│  │     ├─ connectivity.ts     # Online/offline detection
+│  │     ├─ backoff.ts          # Retry + exponential backoff
+│  │     └─ locks.ts            # Prevent concurrent sync runs
+│
+│  ├─ domain/                   # Pure business logic (no UI, no IO)
+│  │  ├─ menu/
+│  │  │  ├─ pricing.ts          # Price calculation
+│  │  │  ├─ availability.ts    # Item availability logic
+│  │  │  └─ transforms.ts      # Menu transformations
+│  │  ├─ orders/
+│  │  │  ├─ orderBuilder.ts     # Builds orders from UI input
+│  │  │  ├─ totals.ts           # Totals, tax, discounts
+│  │  │  └─ taxes.ts            # Tax rules
+│  │  └─ devices/
+│  │     └─ deviceIdentity.ts   # Stable device identification
+│
+│  ├─ services/                 # UI-facing APIs
+│  │  ├─ menuService.ts         # Menu read API (from local DB)
+│  │  ├─ orderService.ts        # Order lifecycle API
+│  │  ├─ kitchenService.ts      # KDS + printing coordination
+│  │  ├─ deviceService.ts       # Device/printer status
+│  │  └─ authService.ts         # Employee auth
+│
+│  ├─ realtime/                 # App-level realtime events
+│  │  ├─ events.ts              # Event names
+│  │  ├─ emitter.ts             # Local event bus
+│  │  └─ wsLocal.ts             # Optional LAN websocket
+│
+│  ├─ ui/                       # Reusable UI components
+│  │  ├─ components/
+│  │  │  ├─ Button.tsx
+│  │  │  ├─ Modal.tsx
+│  │  │  ├─ Toast.tsx
+│  │  │  ├─ Banner.tsx
+│  │  │  ├─ Keypad.tsx
+│  │  │  └─ ItemCard.tsx
+│  │  ├─ theme/
+│  │  │  ├─ colors.ts
+│  │  │  ├─ spacing.ts
+│  │  │  └─ typography.ts
+│  │  └─ hooks/
+│  │     ├─ useMenu.ts          # Menu selectors
+│  │     ├─ useOrder.ts         # Order state hooks
+│  │     └─ useSyncStatus.ts    # Sync status hooks
+│
+│  ├─ state/                    # Optional global state
+│  │  ├─ store.ts               # Zustand/Redux store
+│  │  ├─ selectors/             # Derived selectors
+│  │  └─ actions/               # State mutations
+│
+│  └─ testing/
+│     ├─ fixtures/              # Test data
+│     ├─ mocks/                 # Mock services
+│     └─ helpers/               # Test utilities
+│
+└─ assets/
+   ├─ fonts/                    # Custom fonts
+   ├─ images/                   # Static images
+   └─ icons/                    # App icons
+
+
+
+
+
+   This project is an Expo + EAS iOS app using native modules, running as a Dev Client (not Expo Go).
+
+That means:
+	•	The app running on the iOS simulator is a compiled native binary
+	•	Metro only updates JavaScript
+	•	Any native module (SecureStore, SQLite, Sensors, etc.) must be compiled into the app
+	•	If a native module is added, removed, or version-changed → a rebuild is mandatory

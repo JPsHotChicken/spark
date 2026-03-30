@@ -1,0 +1,1 @@
+// optional LAN websocket (future: POS↔KDS without internet).

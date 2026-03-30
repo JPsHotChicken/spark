@@ -1,0 +1,1 @@
+//exposes sync and connectivity status.

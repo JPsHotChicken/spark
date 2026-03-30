@@ -1,0 +1,1 @@
+// exposes “get categories/items” from local DB.

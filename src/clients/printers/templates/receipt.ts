@@ -1,0 +1,1 @@
+//Receipt rendering rules: header / footer, line items, taxes.

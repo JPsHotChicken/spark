@@ -1,0 +1,1 @@
+//Driver‑level formatting and transport to ESC/POS printers.
